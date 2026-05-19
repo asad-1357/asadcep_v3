@@ -1,0 +1,276 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="arm">
+
+  <xacro:arg name="controller_config" default="$(find lab10)/config/controllers.yaml"/>
+  <xacro:arg name="mount_x" default="0.75"/>
+  <xacro:arg name="mount_y" default="-0.30"/>
+  <xacro:arg name="mount_z" default="0.0"/>
+  <xacro:arg name="mount_yaw" default="0.0"/>
+
+  <material name="arm_silver"><color rgba="0.70 0.70 0.70 1.0"/></material>
+  <material name="arm_brown"><color rgba="0.50 0.30 0.10 1.0"/></material>
+  <material name="arm_orange"><color rgba="0.90 0.40 0.00 1.0"/></material>
+  <material name="arm_blue"><color rgba="0.00 0.00 0.80 1.0"/></material>
+  <material name="arm_dark_grey"><color rgba="0.20 0.20 0.22 1.0"/></material>
+  <material name="sensor_green"><color rgba="0.00 0.65 0.35 1.0"/></material>
+
+  <link name="world"/>
+
+  <joint name="world_to_arm" type="fixed">
+    <parent link="world"/>
+    <child link="arm_base_link"/>
+    <origin xyz="$(arg mount_x) $(arg mount_y) $(arg mount_z)" rpy="0 0 $(arg mount_yaw)"/>
+  </joint>
+
+  <link name="arm_base_link">
+    <visual>
+      <origin xyz="0 0 0.025"/>
+      <geometry>
+        <box size="0.11 0.11 0.05"/>
+      </geometry>
+      <material name="arm_silver"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.025"/>
+      <geometry>
+        <box size="0.11 0.11 0.05"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="5.0"/>
+      <inertia ixx="0.04" ixy="0" ixz="0" iyy="0.04" iyz="0" izz="0.07"/>
+    </inertial>
+  </link>
+
+  <link name="approach_sensor_link">
+    <visual>
+      <geometry>
+        <box size="0.02 0.04 0.02"/>
+      </geometry>
+      <material name="sensor_green"/>
+    </visual>
+    <collision>
+      <geometry>
+        <box size="0.02 0.04 0.02"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.01"/>
+      <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001"/>
+    </inertial>
+  </link>
+
+  <joint name="approach_sensor_joint" type="fixed">
+    <parent link="arm_base_link"/>
+    <child link="approach_sensor_link"/>
+    <origin xyz="-0.12 0.09 0.05" rpy="0 0 ${pi / 2.0}"/>
+  </joint>
+
+  <gazebo reference="approach_sensor_link">
+    <material>Gazebo/Green</material>
+    <sensor name="approach_range_sensor" type="gpu_lidar">
+      <always_on>1</always_on>
+      <visualize>true</visualize>
+      <update_rate>50</update_rate>
+      <topic>/arm/approach_scan</topic>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>9</samples>
+            <resolution>1</resolution>
+            <min_angle>-0.10</min_angle>
+            <max_angle>0.10</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>1</samples>
+            <resolution>1</resolution>
+            <min_angle>0.0</min_angle>
+            <max_angle>0.0</max_angle>
+          </vertical>
+        </scan>
+        <range>
+          <min>0.05</min>
+          <max>0.80</max>
+          <resolution>0.01</resolution>
+        </range>
+      </ray>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="arm_base_link">
+    <material>Gazebo/Grey</material>
+    <mu1 value="1.0"/>
+    <mu2 value="1.0"/>
+    <kp value="1000000.0"/>
+    <kd value="1.0"/>
+  </gazebo>
+
+  <joint name="shoulder_yaw_joint" type="revolute">
+    <parent link="arm_base_link"/>
+    <child link="shoulder_link"/>
+    <origin xyz="0 0 0.025"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="50.0" lower="-3.14" upper="3.14" velocity="1.0"/>
+    <dynamics damping="0.7" friction="0.1"/>
+  </joint>
+
+  <link name="shoulder_link">
+    <visual>
+      <origin xyz="0 0 0.1"/>
+      <geometry>
+        <cylinder radius="0.03" length="0.2"/>
+      </geometry>
+      <material name="arm_brown"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.1"/>
+      <geometry>
+        <cylinder radius="0.03" length="0.2"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="2.0"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.005"/>
+    </inertial>
+  </link>
+
+  <joint name="elbow_pitch_joint" type="revolute">
+    <parent link="shoulder_link"/>
+    <child link="forearm_link"/>
+    <origin xyz="0 0.05 0.18"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.0" upper="2.0" effort="40.0" velocity="1.0"/>
+    <dynamics damping="0.7" friction="0.1"/>
+  </joint>
+
+  <link name="forearm_link">
+    <visual>
+      <origin xyz="0 0 0.14"/>
+      <geometry>
+        <box size="0.05 0.04 0.3"/>
+      </geometry>
+      <material name="arm_orange"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.14"/>
+      <geometry>
+        <box size="0.05 0.04 0.3"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="1.5"/>
+      <inertia ixx="0.02" ixy="0" ixz="0" iyy="0.02" iyz="0" izz="0.001"/>
+    </inertial>
+  </link>
+
+  <joint name="wrist_pitch_joint" type="revolute">
+    <parent link="forearm_link"/>
+    <child link="gripper_base"/>
+    <origin xyz="0 0 0.31"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.10" upper="1.10" effort="20.0" velocity="1.5"/>
+    <dynamics damping="0.7" friction="0.1"/>
+  </joint>
+
+  <link name="gripper_base">
+    <visual>
+      <origin xyz="0 0 0.015"/>
+      <geometry>
+        <sphere radius="0.035"/>
+      </geometry>
+      <material name="arm_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.015"/>
+      <geometry>
+        <sphere radius="0.035"/>
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.5"/>
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+    </inertial>
+  </link>
+
+  <xacro:macro name="finger" params="prefix side_sign">
+    <link name="finger_${prefix}">
+      <visual>
+        <origin xyz="0 0 0.04"/>
+        <geometry>
+          <box size="0.02 0.008 0.06"/>
+        </geometry>
+        <material name="arm_dark_grey"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.04"/>
+        <geometry>
+          <box size="0.02 0.008 0.06"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass value="0.05"/>
+        <inertia ixx="0.00005" ixy="0" ixz="0" iyy="0.00005" iyz="0" izz="0.00005"/>
+      </inertial>
+    </link>
+    <joint name="finger_joint_${prefix}" type="fixed">
+      <parent link="gripper_base"/>
+      <child link="finger_${prefix}"/>
+      <origin xyz="0 ${0.01 * side_sign} 0.04"/>
+    </joint>
+    <gazebo reference="finger_${prefix}">
+      <mu1 value="0.2"/>
+      <mu2 value="0.2"/>
+      <kp value="50000.0"/>
+      <kd value="25.0"/>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:finger prefix="left" side_sign="1"/>
+  <xacro:finger prefix="right" side_sign="-1"/>
+
+  <ros2_control name="ArmSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+    <joint name="shoulder_yaw_joint">
+      <command_interface name="position">
+        <param name="min">-3.14</param>
+        <param name="max">3.14</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="elbow_pitch_joint">
+      <command_interface name="position">
+        <param name="min">-2.0</param>
+        <param name="max">2.0</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="wrist_pitch_joint">
+      <command_interface name="position">
+        <param name="min">-1.10</param>
+        <param name="max">1.10</param>
+      </command_interface>
+      <state_interface name="position">
+        <param name="initial_value">0.0</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(arg controller_config)</parameters>
+      <ros>
+        <namespace>/arm</namespace>
+      </ros>
+    </plugin>
+  </gazebo>
+
+</robot>

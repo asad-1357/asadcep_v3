@@ -1,0 +1,32 @@
+# Save as: ~/ros2_ws/src/lab10/config/controllers.yaml
+
+arm/controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    arm_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+arm/arm_controller:
+  ros__parameters:
+    joints:
+      - shoulder_yaw_joint
+      - elbow_pitch_joint
+      - wrist_pitch_joint
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+      
+    gains:
+      shoulder_yaw_joint: {p: 100.0, i: 0.0, d: 10.0}
+      elbow_pitch_joint: {p: 100.0, i: 0.0, d: 10.0}
+      wrist_pitch_joint: {p: 100.0, i: 0.0, d: 10.0}  
+    state_publish_rate: 100.0
+    action_monitor_rate: 20.0
+    allow_partial_joints_goal: true
+    open_loop_control: true
